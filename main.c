@@ -7,7 +7,8 @@
 
 #define NEEDED_CHOPSTICKS 3
 #define TOTAL_PHILOSPHERS 5
-#define TOTAL_CHOPSTICKS 10
+#define TOTAL_CHOPSTICKS (TOTAL_PHILOSPHERS * 2)
+#define ROUTINE_ITERATIONS 3
 
 #define ERROR 1
 #define SUCCESS 0
@@ -36,7 +37,7 @@ typedef struct Philosopher {
 Philosopher philosophers_array[TOTAL_PHILOSPHERS];
 
 char* translate_enum(int idx) {
-    return idx? "EATING" : "THINKING";
+    return idx ? "EATING" : "THINKING";
 }
 
 int init_chopstick(Chopstick* c) {
@@ -64,19 +65,80 @@ void link_philosophers() {
     }
 }
 
-void* routine(void* arg) {
-    Philosopher* p = arg;
+void eating(Philosopher *p) {
+    Chopstick* claimed_chopsticks[NEEDED_CHOPSTICKS] = {NULL, NULL, NULL};
+    int idx = 0;
+
+    if(p->available_forks < 3 && !pthread_mutex_trylock(&p->right_chopstick.mtx)) {
+        claimed_chopsticks[idx] = &p->right_chopstick;
+        p->available_forks++;
+        idx++;
+    }
+
+    if(p->available_forks < 3 && !pthread_mutex_trylock(&p->left_chopstick.mtx)) {
+        claimed_chopsticks[idx] = &p->left_chopstick;
+        p->available_forks++;
+        idx++;
+    }
+
+    if(p->available_forks < 3 && !pthread_mutex_trylock(&p->right_phils_chopstick->mtx)) {
+        claimed_chopsticks[idx] = p->right_phils_chopstick;
+        p->available_forks++;
+        idx++;
+    }
+
+    if(p->available_forks < 3 && !pthread_mutex_trylock(&p->left_phils_chopstick->mtx)) {
+        claimed_chopsticks[idx] = p->left_phils_chopstick;
+        p->available_forks++;
+        idx++;
+    }
+
+    if(p->available_forks == NEEDED_CHOPSTICKS) {
+        p->state = EATING;
+        printf("----- Philospher %d is %s -----\n", p->id, translate_enum(p->state));
+        sleep(10);
+        p->state = THINKING;
+        p->available_forks = 0;
+    }
+
+    for(size_t i = 0; i < idx; i++) {
+        pthread_mutex_unlock(&claimed_chopsticks[i]->mtx);
+    }
 }
 
+void* routine(void* arg) {
+    Philosopher* p = arg;
 
+    int i = 0;
+
+    while(i < ROUTINE_ITERATIONS) {
+        int random = rand() % 10;
+
+        sleep(random);
+        printf("Philosopher %d is %s for %d seconds.\n", p->id, translate_enum(p->state), random);
+
+        eating(p);
+    }
+
+    return NULL;
+}
 
 int main() {
+    srand(time(NULL));
 
     for(size_t i = 0; i < TOTAL_PHILOSPHERS; i++) {
-        init_philosopher(&philosophers_array[i], i);
+        init_philosopher(&philosophers_array[i], (int)i);
     }
 
     link_philosophers();
+
+    for(size_t i = 0; i < TOTAL_PHILOSPHERS; i++) {
+        pthread_create(&philosophers_array[i].thread, NULL, routine, &philosophers_array[i]);
+    }
+
+    for(size_t i = 0; i < TOTAL_PHILOSPHERS; i++) {
+        pthread_join(philosophers_array[i].thread, NULL);
+    }
 
     return SUCCESS;
 }
