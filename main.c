@@ -65,7 +65,7 @@ void link_philosophers() {
     }
 }
 
-void eating(Philosopher *p) {
+void eating(Philosopher *p, int* eating_counter) {
     Chopstick* claimed_chopsticks[NEEDED_CHOPSTICKS] = {NULL, NULL, NULL};
     int idx = 0;
 
@@ -96,29 +96,33 @@ void eating(Philosopher *p) {
     if(p->available_forks == NEEDED_CHOPSTICKS) {
         p->state = EATING;
         printf("----- Philospher %d is %s -----\n", p->id, translate_enum(p->state));
-        sleep(10);
+        sleep(4);
         p->state = THINKING;
-        p->available_forks = 0;
+        (*eating_counter)++;
     }
 
     for(size_t i = 0; i < idx; i++) {
         pthread_mutex_unlock(&claimed_chopsticks[i]->mtx);
+        p->available_forks = 0;
     }
 }
 
 void* routine(void* arg) {
     Philosopher* p = arg;
 
-    int i = 0;
+    int eating_counter = 0;
 
-    while(i < ROUTINE_ITERATIONS) {
+    while(eating_counter < ROUTINE_ITERATIONS) {
         int random = rand() % 10;
 
         sleep(random);
-        printf("Philosopher %d is %s for %d seconds.\n", p->id, translate_enum(p->state), random);
+        printf("Philosopher %d was %s for %d seconds.\n", p->id, translate_enum(p->state), random);
 
-        eating(p);
+        eating(p, &eating_counter);
     }
+
+    printf("///////Philosopher %d is done eating.\n", p->id);
+
 
     return NULL;
 }
