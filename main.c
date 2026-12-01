@@ -5,121 +5,83 @@
 #include <stdbool.h>
 #include <unistd.h>
 
-/*
-* MACROS
-*/
-#define NEEDED_FORK 3
-#define PHILOSOPHER_COUNT 5
-#define DX_FORKS 2
-#define LX_FORKS 2
-#define TOTAL_FORKS (PHILOSOPHER_COUNT * DX_FORKS)
+#define NEEDED_CHOPSTICKS 3
+#define TOTAL_PHILOSPHERS 5
+#define TOTAL_CHOPSTICKS 10
 
-/*
-* STRUCT DECLARATIONS
-*/
+#define ERROR 1
+#define SUCCESS 0
+
 typedef enum State {
-    EATING,
-    THINKING
+    THINKING,
+    EATING
 } State;
 
-typedef struct Fork {
-    int id;
-    bool isFree;
+typedef struct Chopstick {
     pthread_mutex_t mtx;
-} Fork;
+    bool in_use;
+} Chopstick;
 
 typedef struct Philosopher {
-    int id;
-    State state;
-    Fork dxForks[DX_FORKS];
+    Chopstick left_chopstick;
+    Chopstick right_chopstick;
+    Chopstick *left_phils_chopstick;
+    Chopstick *right_phils_chopstick;
     pthread_t thread;
+    State state;
+    int id;
+    int available_forks;
 } Philosopher;
 
-/*
-* ARRAY DECLARATION
-*/
-Philosopher phils[PHILOSOPHER_COUNT];
+Philosopher philosophers_array[TOTAL_PHILOSPHERS];
 
-/*
-* THREADS FUNCTIONS DECLARATION
-*/
-char* print_state(int state) {
-    return state ? "THINKING" : "EATING";
+char* translate_enum(int idx) {
+    return idx? "EATING" : "THINKING";
 }
 
-void* func(void* arg) {
-    Philosopher *p = arg;
-    int available_forks = 0;
+// Da verificare, la prima soluzione che avevo in mente previene i comportamenti indefiniti sulle copie di mutex
+Chopstick init_chopstick() {
+    Chopstick c;
 
-    printf("Philosopher %d is %s...\n", p->id, print_state(p->state));
-    
+    pthread_mutex_init(&c.mtx, NULL);
+    c.in_use = false;
+
+    return c;
 }
 
-Fork* claim_forks(Philosopher* p, int* available_forks) {
-    //
-    Fork claimed_forks[NEEDED_FORK];
-    int claimed_forks_count = 0;
+Philosopher init_philosopher(int id) {
+    Philosopher p;
 
-    for(size_t i = 0; i < DX_FORKS; i++) {
-        if(p->dxForks[i].isFree) {
-            claimed_forks[i] = p->dxForks[i];
+    p.id = id;
+    p.left_chopstick = init_chopstick();
+    p.right_chopstick = init_chopstick();
+    p.left_phils_chopstick = NULL;
+    p.right_phils_chopstick = NULL;
+    p.available_forks = 0;
 
-            pthread_mutex_lock(&p->dxForks[i].mtx);
-            p->dxForks[i].isFree = false;
-            pthread_mutex_unlock(&p->dxForks[i].mtx);
-            
-            claimed_forks_count++;
-        }
-    }
+    return p;
+}
 
-    Philosopher* left_philosopher = &phils[(p->id - 1) % PHILOSOPHER_COUNT];
-
-    for(size_t i = 0; i < LX_FORKS; i++) {
-        if(left_philosopher->dxForks[i].isFree) {
-            claimed_forks[i] = left_philosopher->dxForks[i];
-
-            pthread_mutex_lock(&left_philosopher->dxForks[i].mtx);
-            left_philosopher->dxForks[i].isFree = false;
-            pthread_mutex_unlock(&left_philosopher->dxForks[i].mtx);
-            
-            claimed_forks_count++;
-        }
-    }
-
-    if(claimed_forks_count == 3) {
-        return claimed_forks;
-    } else {
-        return NULL;
+void link_philosophers() {
+    for(int i = 0; i < TOTAL_PHILOSPHERS; i++) { 
+        philosophers_array[i].left_phils_chopstick = &philosophers_array[(i + TOTAL_PHILOSPHERS - 1) % TOTAL_PHILOSPHERS].right_chopstick; // A quanto pare il modulo tra num negativi ha un comportamento diverso... questa soluzione previene l'errore
+        philosophers_array[i].right_phils_chopstick = &philosophers_array[(i + 1) % TOTAL_PHILOSPHERS].left_chopstick;
     }
 }
+
+void* routine(void* arg) {
+    Philosopher* p = arg;
+}
+
+
 
 int main() {
-    srand(time(NULL));
-    /**
-     * ARRAYS INITIALIZATION
-     */
-    for(size_t i = 0; i < PHILOSOPHER_COUNT; i++) {
-        phils[i].id = i;
-        phils[i].state = THINKING;
-        
-        for(size_t j = 0; j < DX_FORKS; j++) {
-            phils[i].dxForks[j].id = j;
-            phils[i].dxForks[j].isFree = true;
-            
-            pthread_mutex_init(&phils[i].dxForks[j].mtx, NULL);
-        }
+
+    for(size_t i = 0; i < TOTAL_PHILOSPHERS; i++) {
+        philosophers_array[i] = init_philosopher(i);
     }
 
-    for(size_t i = 0; i < PHILOSOPHER_COUNT; i++) {
-        pthread_create(&phils[i].thread, NULL, func, &phils[i]);
-    }
-
-    /**
-     * WAIT FOR THREADS ENDING
-     */
-    for(size_t i = 0; i < PHILOSOPHER_COUNT; i++) {
-        pthread_join(phils[i].thread, NULL);
-    }
+    link_philosophers();
 
     return 0;
 }
