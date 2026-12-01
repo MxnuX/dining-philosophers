@@ -39,32 +39,27 @@ char* translate_enum(int idx) {
     return idx? "EATING" : "THINKING";
 }
 
-// Da verificare, la prima soluzione che avevo in mente previene i comportamenti indefiniti sulle copie di mutex
-Chopstick init_chopstick() {
-    Chopstick c;
+int init_chopstick(Chopstick* c) {
+    pthread_mutex_init(&c->mtx, NULL);
+    c->in_use = false;
 
-    pthread_mutex_init(&c.mtx, NULL);
-    c.in_use = false;
-
-    return c;
+    return SUCCESS;
 }
 
-Philosopher init_philosopher(int id) {
-    Philosopher p;
+int init_philosopher(Philosopher *p, int id) {
+    p->id = id;
+    init_chopstick(&p->left_chopstick);
+    init_chopstick(&p->right_chopstick);
+    p->left_phils_chopstick = NULL;
+    p->right_phils_chopstick = NULL;
+    p->available_forks = 0;
 
-    p.id = id;
-    p.left_chopstick = init_chopstick();
-    p.right_chopstick = init_chopstick();
-    p.left_phils_chopstick = NULL;
-    p.right_phils_chopstick = NULL;
-    p.available_forks = 0;
-
-    return p;
+    return SUCCESS;
 }
 
 void link_philosophers() {
     for(int i = 0; i < TOTAL_PHILOSPHERS; i++) { 
-        philosophers_array[i].left_phils_chopstick = &philosophers_array[(i + TOTAL_PHILOSPHERS - 1) % TOTAL_PHILOSPHERS].right_chopstick; // A quanto pare il modulo tra num negativi ha un comportamento diverso... questa soluzione previene l'errore
+        philosophers_array[i].left_phils_chopstick = &philosophers_array[(i + TOTAL_PHILOSPHERS - 1) % TOTAL_PHILOSPHERS].right_chopstick; 
         philosophers_array[i].right_phils_chopstick = &philosophers_array[(i + 1) % TOTAL_PHILOSPHERS].left_chopstick;
     }
 }
@@ -78,10 +73,10 @@ void* routine(void* arg) {
 int main() {
 
     for(size_t i = 0; i < TOTAL_PHILOSPHERS; i++) {
-        philosophers_array[i] = init_philosopher(i);
+        init_philosopher(&philosophers_array[i], i);
     }
 
     link_philosophers();
 
-    return 0;
+    return SUCCESS;
 }
