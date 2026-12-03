@@ -67,8 +67,24 @@ void link_philosophers() {
 
 void eating(Philosopher *p, int* eating_counter) {
     Chopstick* claimed_chopsticks[NEEDED_CHOPSTICKS] = {NULL, NULL, NULL};
+    Chopstick* reachable_chopsticks[4] = {
+        &p->left_chopstick,
+        &p->right_chopstick, 
+        p->left_phils_chopstick, 
+        p->right_phils_chopstick
+    };
+
     int idx = 0;
 
+    for(size_t i = 0; i < 4; i++) {
+        if(p->available_forks < 3 && !pthread_mutex_trylock(&reachable_chopsticks[i]->mtx)) {
+            claimed_chopsticks[idx] = reachable_chopsticks[i];
+            p->available_forks++;
+            idx++;
+        }
+    }
+
+    /*
     if(p->available_forks < 3 && !pthread_mutex_trylock(&p->right_chopstick.mtx)) {
         claimed_chopsticks[idx] = &p->right_chopstick;
         p->available_forks++;
@@ -92,6 +108,7 @@ void eating(Philosopher *p, int* eating_counter) {
         p->available_forks++;
         idx++;
     }
+    */
 
     if(p->available_forks == NEEDED_CHOPSTICKS) {
         p->state = EATING;
