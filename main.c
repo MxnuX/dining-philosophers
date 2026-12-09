@@ -10,9 +10,6 @@
 #define TOTAL_CHOPSTICKS (TOTAL_PHILOSPHERS * 2)
 #define ROUTINE_ITERATIONS 3
 
-#define ERROR 1
-#define SUCCESS 0
-
 typedef enum State {
     THINKING,
     EATING
