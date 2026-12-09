@@ -110,3 +110,7 @@ void* routine(void* arg)    /* Routine, ovvero funzione che esegue il thread
 ---
 
 ## 3. Come viene gestita la concorrenza
+1. Ogni filosofo all'inizio della propria routine si mette a pensare per un tempo randomico tra i 10 secondi.
+2. Entrano dentro la funzione **eating** ed effettuano i controlli su un'array che contiene le bacchette raggiungibi e ne verifica la possibilità di poterle bloccare.
+3. Appena riesce a bloccare 3 bacchette mangia per 4 secondi per poi rilasciarle. Se invece non riesce a bloccare 3 bacchette, non mangia e sblocca le bacchette che aveva bloccato.
+4. Il filosofo ripete queste azioni per un totale di 3 volte prima di essere sazio e di concludere la propria routine.
