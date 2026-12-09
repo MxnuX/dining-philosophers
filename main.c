@@ -54,7 +54,7 @@ int init_philosopher(Philosopher *p, int id) {
     p->left_phils_chopstick = NULL;
     p->right_phils_chopstick = NULL;
     p->available_forks = 0;
-
+    p->state = THINKING;
     return SUCCESS;
 }
 
