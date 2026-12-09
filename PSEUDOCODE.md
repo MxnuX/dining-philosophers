@@ -1,4 +1,4 @@
-``
+```
 VARIABILI DI DEFAULT:
     BACCHETTE NECESSARIE
     FILOSOFI TOTALI
@@ -58,4 +58,4 @@ FUNZIONI:
             MANGIA
 
         END
-``
+```
