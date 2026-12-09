@@ -41,7 +41,7 @@ int init_chopstick(Chopstick* c) {
     pthread_mutex_init(&c->mtx, NULL);
     c->in_use = false;
 
-    return SUCCESS;
+    return 0;
 }
 
 int init_philosopher(Philosopher *p, int id) {
@@ -52,7 +52,7 @@ int init_philosopher(Philosopher *p, int id) {
     p->right_phils_chopstick = NULL;
     p->available_forks = 0;
     p->state = THINKING;
-    return SUCCESS;
+    return 0;
 }
 
 void link_philosophers() {
@@ -158,5 +158,5 @@ int main() {
         pthread_join(philosophers_array[i].thread, NULL);
     }
 
-    return SUCCESS;
+    return 0;
 }
